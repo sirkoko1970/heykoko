@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>heykoko — Voice AI Robot Companion</title>
+    <meta name="description" content="Voice-activated AI robot companion that hears Hey Koko, searches the live web, speaks back naturally, and learns from your conversations over time." />
+    <meta property="og:title" content="heykoko — Voice AI Robot Companion" />
+    <meta property="og:description" content="Voice-activated AI robot companion that hears Hey Koko, searches the live web, speaks back naturally, and learns from your conversations over time." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0F1115" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="heykoko" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      window.__kokoDeferredPrompt = null;
+      window.__kokoAppInstalled = false;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__kokoDeferredPrompt = e;
+        window.dispatchEvent(new CustomEvent('koko:pwa-prompt-ready'));
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__kokoDeferredPrompt = null;
+        window.__kokoAppInstalled = true;
+        window.dispatchEvent(new CustomEvent('koko:pwa-installed'));
+      });
+    </script>
+  </head>
+  <body class="bg-[#0F1115] text-[#F2F0EC] antialiased selection:bg-[#F5A623]/30 selection:text-[#FFE3A8]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

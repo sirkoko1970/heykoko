@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Companion preferences and communication style settings for a single authenticated user (no PII email stored).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional preferred name Koko calls the user."
+        },
+        "preferredVoice": {
+          "type": "string",
+          "enum": ["Kore", "Puck", "Charon", "Fenrir", "Zephyr"],
+          "description": "Selected Gemini TTS voice persona."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["auto", "en", "fr", "es", "de", "it", "pt"],
+          "description": "Reply and speech language preference."
+        },
+        "responseLength": {
+          "type": "string",
+          "enum": ["concise", "balanced", "detailed"],
+          "description": "Preferred length of spoken replies."
+        },
+        "communicationTone": {
+          "type": "string",
+          "enum": ["friendly", "calm", "direct"],
+          "description": "Tone persona for Koko."
+        },
+        "wakeWordEnabled": {
+          "type": "boolean",
+          "description": "Whether hands-free Hey Koko wake-word listening is active."
+        },
+        "autoSpeak": {
+          "type": "boolean",
+          "description": "Automatically speak replies aloud."
+        },
+        "useCloudTts": {
+          "type": "boolean",
+          "description": "Use Gemini 3.8 Flash Lite TTS instead of fast browser speech synthesis."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "preferredVoice",
+        "preferredLanguage",
+        "responseLength",
+        "communicationTone",
+        "wakeWordEnabled",
+        "autoSpeak",
+        "useCloudTts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemoryEntry": {
+      "title": "MemoryEntry",
+      "description": "A concise fact or communication preference that heykoko has learned about the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["profile", "preference", "interest", "location", "style"],
+          "description": "Category of the learned fact."
+        },
+        "fact": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240,
+          "description": "Concise description of the learned memory."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["auto", "manual", "feedback"],
+          "description": "How this memory was acquired."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["ownerId", "category", "fact", "source", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single spoken or typed turn in the user conversation with heykoko.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "description": "Speaker role."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Display message content."
+        },
+        "spokenText": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Plain speech-ready text sent to TTS."
+        },
+        "sourceUrls": {
+          "type": "array",
+          "description": "Bounded list of up to 8 cited web URLs."
+        },
+        "sourceTitles": {
+          "type": "array",
+          "description": "Bounded list of up to 8 cited web source titles."
+        },
+        "feedback": {
+          "type": "string",
+          "enum": ["none", "helpful", "too_long", "too_short", "inaccurate"],
+          "description": "Optional user feedback on the reply."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "role",
+        "text",
+        "spokenText",
+        "sourceUrls",
+        "sourceTitles",
+        "feedback",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {"$ref": "#/entities/UserProfile"},
+      "description": "Stores per-user companion preferences and communication style."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": {"$ref": "#/entities/MemoryEntry"},
+      "description": "Stores facts and communication preferences learned over time by heykoko."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": {"$ref": "#/entities/ChatMessage"},
+      "description": "Stores conversation history turns with grounded web citations and feedback."
+    }
+  }
+}

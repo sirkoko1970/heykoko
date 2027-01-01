@@ -1,0 +1,215 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() <= 80 &&
+        data.preferredVoice in ['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr', 'Mei', 'Yuki', 'Sora', 'Priya'] &&
+        data.preferredLanguage in ['auto', 'en', 'fr', 'es', 'de', 'it', 'pt'] &&
+        data.responseLength in ['concise', 'balanced', 'detailed'] &&
+        data.communicationTone in ['friendly', 'calm', 'direct'] &&
+        data.wakeWordEnabled is bool &&
+        data.autoSpeak is bool &&
+        data.useCloudTts is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MemoryEntry
+    function isValidMemory(data) {
+      return data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.category in ['profile', 'preference', 'interest', 'location', 'style'] &&
+        data.fact is string &&
+        data.fact.size() >= 2 &&
+        data.fact.size() <= 240 &&
+        data.source in ['auto', 'manual', 'feedback'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ChatMessage
+    function isValidMessage(data) {
+      return data.ownerId is string &&
+        data.ownerId.size() >= 1 &&
+        data.ownerId.size() <= 128 &&
+        data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerId == request.auth.uid &&
+        data.role in ['user', 'assistant'] &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 4000 &&
+        data.spokenText is string &&
+        data.spokenText.size() <= 2000 &&
+        data.sourceUrls is list &&
+        data.sourceUrls.size() <= 8 &&
+        (data.sourceUrls.size() == 0 || (data.sourceUrls[0] is string && data.sourceUrls[0].size() <= 500)) &&
+        data.sourceTitles is list &&
+        data.sourceTitles.size() <= 8 &&
+        (data.sourceTitles.size() == 0 || (data.sourceTitles[0] is string && data.sourceTitles[0].size() <= 120)) &&
+        data.feedback in ['none', 'helpful', 'too_long', 'too_short', 'inaccurate'] &&
+        data.createdAt is timestamp;
+    }
+
+    // Per-user companion profile & settings (no PII email stored)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll([
+          'ownerId', 'displayName', 'preferredVoice', 'preferredLanguage',
+          'responseLength', 'communicationTone', 'wakeWordEnabled',
+          'autoSpeak', 'useCloudTts', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'ownerId', 'displayName', 'preferredVoice', 'preferredLanguage',
+          'responseLength', 'communicationTone', 'wakeWordEnabled',
+          'autoSpeak', 'useCloudTts', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'preferredVoice', 'preferredLanguage',
+          'responseLength', 'communicationTone', 'wakeWordEnabled',
+          'autoSpeak', 'useCloudTts', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // Learned memories subcollection
+      match /memories/{memoryId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(memoryId) && isOwner(userId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(memoryId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll(['ownerId', 'category', 'fact', 'source', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'category', 'fact', 'source', 'createdAt', 'updatedAt']) &&
+          isValidMemory(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentUserExists(userId);
+
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(memoryId) &&
+          isOwner(userId) &&
+          isValidMemory(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().source == existing().source &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['category', 'fact', 'updatedAt']) &&
+          parentUserExists(userId);
+
+        allow delete: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(memoryId) &&
+          isOwner(userId) &&
+          parentUserExists(userId);
+      }
+
+      // Conversation history subcollection
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(messageId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll([
+            'ownerId', 'role', 'text', 'spokenText',
+            'sourceUrls', 'sourceTitles', 'feedback', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'ownerId', 'role', 'text', 'spokenText',
+            'sourceUrls', 'sourceTitles', 'feedback', 'createdAt'
+          ]) &&
+          isValidMessage(incoming()) &&
+          incoming().createdAt == request.time &&
+          parentUserExists(userId);
+
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(messageId) &&
+          isOwner(userId) &&
+          isValidMessage(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().role == existing().role &&
+          incoming().text == existing().text &&
+          incoming().spokenText == existing().spokenText &&
+          incoming().sourceUrls == existing().sourceUrls &&
+          incoming().sourceTitles == existing().sourceTitles &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['feedback']) &&
+          parentUserExists(userId);
+
+        allow delete: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(messageId) &&
+          isOwner(userId) &&
+          parentUserExists(userId);
+      }
+    }
+  }
+}

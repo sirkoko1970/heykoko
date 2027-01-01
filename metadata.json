@@ -1,0 +1,6 @@
+{
+  "name": "heykoko",
+  "description": "Voice-activated AI robot companion that hears Hey Koko, searches the live web, speaks back naturally, and learns from your conversations over time.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

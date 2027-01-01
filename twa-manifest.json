@@ -1,0 +1,52 @@
+{
+  "packageId": "com.heykoko.app",
+  "host": "ais-pre-iguyh7lljdcc7v3kgk3jyg-960320335091.us-east1.run.app",
+  "name": "heykoko",
+  "launcherName": "heykoko",
+  "display": "standalone",
+  "themeColor": "#0F1115",
+  "navigationColor": "#0F1115",
+  "navigationColorDark": "#0F1115",
+  "navigationDividerColor": "#0F1115",
+  "navigationDividerColorDark": "#0F1115",
+  "backgroundColor": "#0F1115",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://ais-pre-iguyh7lljdcc7v3kgk3jyg-960320335091.us-east1.run.app/pwa-512x512.png",
+  "maskableIconUrl": "https://ais-pre-iguyh7lljdcc7v3kgk3jyg-960320335091.us-east1.run.app/pwa-maskable-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "heykoko"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "minSdkVersion": 21,
+  "shortcuts": [
+    {
+      "name": "Talk to Koko",
+      "shortName": "Talk",
+      "url": "/",
+      "chosenIconUrl": "https://ais-pre-iguyh7lljdcc7v3kgk3jyg-960320335091.us-east1.run.app/pwa-192x192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://ais-pre-iguyh7lljdcc7v3kgk3jyg-960320335091.us-east1.run.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": true
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "fullScopeUrl": "https://ais-pre-iguyh7lljdcc7v3kgk3jyg-960320335091.us-east1.run.app/",
+  "orientation": "portrait"
+}
